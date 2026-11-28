@@ -116,8 +116,49 @@ fn draw(current: &[(f32, f32)]) {
 #[cfg(test)]
 mod tests {
     #[test]
-    fn one_iteration_check() {
-        let mut current: Vec<(f32, f32)> = vec![(0.0, 0.0), (8.0, 4.0), (16.0, 0.0)];
+    fn one_iteration_generates_correct_coordinates() {
+        let result = iterate_once(&[(0.0, 0.0), (8.0, 4.0), (16.0, 0.0)]);
+
+        assert_eq!(
+            result,
+            [
+                (0.0, 0.0),
+                (2.0, 1.0),
+                (6.0, 3.0),
+                (10.0, 3.0),
+                (14.0, 1.0),
+                (16.0, 0.0),
+            ]
+        );
+    }
+
+    #[test]
+    fn one_iteration_increases_point_count_correctly() {
+        for point_count in 2..6 {
+            let points: Vec<(f32, f32)> = (0..point_count).map(|x| (x as f32, 0.0)).collect();
+            let result = iterate_once(&points);
+
+            // This implementation keeps both endpoints and adds two points per segment.
+            assert_eq!(result.len(), 2 * point_count);
+        }
+    }
+
+    #[test]
+    fn iteration_handles_zero_one_and_two_points() {
+        assert!(iterate_once(&[]).is_empty());
+        assert_eq!(iterate_once(&[(3.0, 4.0)]), [(3.0, 4.0)]);
+        assert_eq!(
+            iterate_once(&[(0.0, 0.0), (8.0, 4.0)]),
+            [(0.0, 0.0), (2.0, 1.0), (6.0, 3.0), (8.0, 4.0)]
+        );
+    }
+
+    fn iterate_once(points: &[(f32, f32)]) -> Vec<(f32, f32)> {
+        if points.len() < 2 {
+            return points.to_vec();
+        }
+
+        let mut current = points.to_vec();
 
         for _ in 0..1 {
             let mut next: Vec<(f32, f32)> = Vec::new();
@@ -143,16 +184,6 @@ mod tests {
             current = next;
         }
 
-        assert_eq!(
-            current,
-            [
-                (0.0, 0.0),
-                (2.0, 1.0),
-                (6.0, 3.0),
-                (10.0, 3.0),
-                (14.0, 1.0),
-                (16.0, 0.0),
-            ]
-        );
+        current
     }
 }
