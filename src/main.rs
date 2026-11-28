@@ -4,13 +4,13 @@ use macroquad::prelude::*;
 async fn main() {
     let mut points: Vec<(f32, f32)> = Vec::new();
 
-    loop {
+    'outer: loop {
         clear_background(BLACK);
 
         let width = screen_width();
         let height = screen_height();
 
-        if is_mouse_button_pressed(MouseButton::Left) {
+        if  is_mouse_button_pressed(MouseButton::Left) {
             let (x, y) = mouse_position();
 
             if x < width && y < height {
@@ -19,26 +19,49 @@ async fn main() {
             }
         }
 
-        if is_key_pressed(KeyCode::Enter) {
+        if is_key_pressed(KeyCode::Escape) {
+            break;
+        }
+
+        if is_key_pressed(KeyCode::Enter)  {
             println!("ANIMATION: START");
             loop {
-                animate(&points).await;
+                if points.len() >= 2 {
+                    let start = get_time();
+                    while get_time() - start < 1.0 {
+                        if is_key_pressed(KeyCode::Escape) {
+                            break 'outer;
+                        }
+                        clear_background(BLACK);
+                        draw(&points);
+                        next_frame().await;
+                    }
+                    if !animate(&points).await {
+                        break 'outer;
+                    }
+                }
+                if is_key_pressed(KeyCode::Escape) {
+                    break 'outer;
+                }
+                load_new_frame(&points).await;
             }
-            // animate(&points).await;
         }
-
-        // Draw original points
-        for &(x, y) in &points {
-            draw_circle(x, y, 2.0, WHITE);
-        }
-
-        next_frame().await;
+        load_new_frame(&points).await;
     }
 }
 
-async fn animate(points: &[(f32, f32)]) {
+async fn load_new_frame(points: &[(f32, f32)]) {
+    // Draw original points
+    for &(x, y) in points {
+        draw_circle(x, y, 2.0, WHITE);
+    }
+
+    next_frame().await;
+}
+
+async fn animate(points: &[(f32, f32)]) -> bool{
     if points.len() < 2 {
-        return;
+        return true;
     }
 
     let mut current = points.to_vec();
@@ -69,22 +92,23 @@ async fn animate(points: &[(f32, f32)]) {
         let start = get_time();
 
         while get_time() - start < 1.0 {
+            if is_key_down(KeyCode::Escape) {
+                return false;
+            }
             clear_background(BLACK);
-
-            // Draw lines
-            for i in 0..current.len().saturating_sub(1) {
-                let (x1, y1) = current[i];
-                let (x2, y2) = current[i + 1];
-
-                draw_line(x1, y1, x2, y2, 1.0, WHITE);
-            }
-
-            // Draw points
-            for &(x, y) in &current {
-                draw_circle(x, y, 2.0, WHITE);
-            }
-
-            next_frame().await;
+            draw(&current);
+            
+            load_new_frame(points).await;
         }
+    }
+    true
+}
+
+fn draw(current: &[(f32, f32)]) {
+    for i in 0..current.len().saturating_sub(1) {
+        let (x1, y1) = current[i];
+        let (x2, y2) = current[i + 1];
+
+        draw_line(x1, y1, x2, y2, 1.0, WHITE);
     }
 }
