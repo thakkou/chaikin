@@ -67,27 +67,7 @@ async fn animate(points: &[(f32, f32)]) -> bool{
     let mut current = points.to_vec();
 
     for _ in 0..7 {
-        let mut next: Vec<(f32, f32)> = Vec::new();
-
-        next.push(current[0]);
-
-        for i in 0..current.len() - 1 {
-            let (x1, y1) = current[i];
-            let (x2, y2) = current[i + 1];
-
-            let qx = 0.75 * x1 + 0.25 * x2;
-            let qy = 0.75 * y1 + 0.25 * y2;
-
-            let rx = 0.25 * x1 + 0.75 * x2;
-            let ry = 0.25 * y1 + 0.75 * y2;
-
-            next.push((qx, qy));
-            next.push((rx, ry));
-        }
-
-        next.push(*current.last().unwrap());
-
-        current = next;
+        current = chaikin_iteration(&current);
 
         let start = get_time();
 
@@ -104,6 +84,33 @@ async fn animate(points: &[(f32, f32)]) -> bool{
     true
 }
 
+fn chaikin_iteration(points: &[(f32, f32)]) -> Vec<(f32, f32)> {
+    if points.len() < 2 {
+        return points.to_vec();
+    }
+
+    let mut next: Vec<(f32, f32)> = Vec::new();
+
+    next.push(points[0]);
+
+    for i in 0..points.len() - 1 {
+        let (x1, y1) = points[i];
+        let (x2, y2) = points[i + 1];
+
+        let qx = 0.75 * x1 + 0.25 * x2;
+        let qy = 0.75 * y1 + 0.25 * y2;
+
+        let rx = 0.25 * x1 + 0.75 * x2;
+        let ry = 0.25 * y1 + 0.75 * y2;
+
+        next.push((qx, qy));
+        next.push((rx, ry));
+    }
+
+    next.push(*points.last().unwrap());
+    next
+}
+
 fn draw(current: &[(f32, f32)]) {
     for i in 0..current.len().saturating_sub(1) {
         let (x1, y1) = current[i];
@@ -115,9 +122,11 @@ fn draw(current: &[(f32, f32)]) {
 
 #[cfg(test)]
 mod tests {
+    use super::chaikin_iteration;
+
     #[test]
     fn one_iteration_generates_correct_coordinates() {
-        let result = iterate_once(&[(0.0, 0.0), (8.0, 4.0), (16.0, 0.0)]);
+        let result = chaikin_iteration(&[(0.0, 0.0), (8.0, 4.0), (16.0, 0.0)]);
 
         assert_eq!(
             result,
@@ -136,54 +145,18 @@ mod tests {
     fn one_iteration_increases_point_count_correctly() {
         for point_count in 2..6 {
             let points: Vec<(f32, f32)> = (0..point_count).map(|x| (x as f32, 0.0)).collect();
-            let result = iterate_once(&points);
-
-            // This implementation keeps both endpoints and adds two points per segment.
+            let result = chaikin_iteration(&points);
             assert_eq!(result.len(), 2 * point_count);
         }
     }
 
     #[test]
     fn iteration_handles_zero_one_and_two_points() {
-        assert!(iterate_once(&[]).is_empty());
-        assert_eq!(iterate_once(&[(3.0, 4.0)]), [(3.0, 4.0)]);
+        assert!(chaikin_iteration(&[]).is_empty());
+        assert_eq!(chaikin_iteration(&[(3.0, 4.0)]), [(3.0, 4.0)]);
         assert_eq!(
-            iterate_once(&[(0.0, 0.0), (8.0, 4.0)]),
+            chaikin_iteration(&[(0.0, 0.0), (8.0, 4.0)]),
             [(0.0, 0.0), (2.0, 1.0), (6.0, 3.0), (8.0, 4.0)]
         );
-    }
-
-    fn iterate_once(points: &[(f32, f32)]) -> Vec<(f32, f32)> {
-        if points.len() < 2 {
-            return points.to_vec();
-        }
-
-        let mut current = points.to_vec();
-
-        for _ in 0..1 {
-            let mut next: Vec<(f32, f32)> = Vec::new();
-
-            next.push(current[0]);
-
-            for i in 0..current.len() - 1 {
-                let (x1, y1) = current[i];
-                let (x2, y2) = current[i + 1];
-
-                let qx = 0.75 * x1 + 0.25 * x2;
-                let qy = 0.75 * y1 + 0.25 * y2;
-
-                let rx = 0.25 * x1 + 0.75 * x2;
-                let ry = 0.25 * y1 + 0.75 * y2;
-
-                next.push((qx, qy));
-                next.push((rx, ry));
-            }
-
-            next.push(*current.last().unwrap());
-
-            current = next;
-        }
-
-        current
     }
 }
