@@ -23,7 +23,7 @@ async fn main() {
             break;
         }
 
-        if is_key_pressed(KeyCode::Enter)  {
+        if is_key_pressed(KeyCode::Enter) && points.len() > 0 {
             println!("ANIMATION: START");
             loop {
                 if points.len() >= 2 {
@@ -33,6 +33,9 @@ async fn main() {
                             break 'outer;
                         }
                         clear_background(BLACK);
+                        for &(x, y) in &points {
+                            draw_circle_lines(x, y, 2.0,1.0, WHITE);
+                        }
                         draw(&points);
                         next_frame().await;
                     }
@@ -53,7 +56,7 @@ async fn main() {
 async fn load_new_frame(points: &[(f32, f32)]) {
     // Draw original points
     for &(x, y) in points {
-        draw_circle(x, y, 2.0, WHITE);
+        draw_circle_lines(x, y, 2.0,1.0, WHITE);
     }
 
     next_frame().await;
@@ -143,7 +146,7 @@ mod tests {
 
     #[test]
     fn one_iteration_increases_point_count_correctly() {
-        for point_count in 2..6 {
+        for point_count in 2..7 {
             let points: Vec<(f32, f32)> = (0..point_count).map(|x| (x as f32, 0.0)).collect();
             let result = chaikin_iteration(&points);
             assert_eq!(result.len(), 2 * point_count);
