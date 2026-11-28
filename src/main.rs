@@ -112,3 +112,47 @@ fn draw(current: &[(f32, f32)]) {
         draw_line(x1, y1, x2, y2, 1.0, WHITE);
     }
 }
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn one_iteration_check() {
+        let mut current: Vec<(f32, f32)> = vec![(0.0, 0.0), (8.0, 4.0), (16.0, 0.0)];
+
+        for _ in 0..1 {
+            let mut next: Vec<(f32, f32)> = Vec::new();
+
+            next.push(current[0]);
+
+            for i in 0..current.len() - 1 {
+                let (x1, y1) = current[i];
+                let (x2, y2) = current[i + 1];
+
+                let qx = 0.75 * x1 + 0.25 * x2;
+                let qy = 0.75 * y1 + 0.25 * y2;
+
+                let rx = 0.25 * x1 + 0.75 * x2;
+                let ry = 0.25 * y1 + 0.75 * y2;
+
+                next.push((qx, qy));
+                next.push((rx, ry));
+            }
+
+            next.push(*current.last().unwrap());
+
+            current = next;
+        }
+
+        assert_eq!(
+            current,
+            [
+                (0.0, 0.0),
+                (2.0, 1.0),
+                (6.0, 3.0),
+                (10.0, 3.0),
+                (14.0, 1.0),
+                (16.0, 0.0),
+            ]
+        );
+    }
+}
